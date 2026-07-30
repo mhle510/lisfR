@@ -18,7 +18,6 @@ Imports:
     lubridate,
     sf,
     ggplot2,
-    tidyterra,
     tidyverse
 Suggests: 
     testthat (>= 3.0.0)
