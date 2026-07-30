@@ -7,67 +7,73 @@
 #' @param nc_file Character string. The file path to the NetCDF file.
 #' @param type Character string. The type of dataset to determine how the time 
 #'   variable is parsed. Supported options are `"modis"`, `"chirps"`, `"fldas_abh"`, 
-#'   or `"other"`.
+#'   `"fldas_africa"`, or `"other"`.
 #'
 #' @return A vector of timestamps. Depending on the `type`, this may be a `Date` 
-#'   object, `POSIXct` object, or character string (for `fldas_abh`).
+#'   object, `POSIXct` object, or character string (for `fldas_africa`).
 #' 
 #' @export
-#'
-#' @examples
-#' \dontrun{
-#' dates <- get_nc_timestamps("path/to/modis_data.nc", type = "modis")
-#' }
 get_nc_timestamps <- function(nc_file, type) {
   
-  # Check if the file exists
   if (!file.exists(nc_file)) {
     stop("The file '", nc_file, "' does not exist.")
   }
   
-  # Open the NetCDF file
   nc_data <- ncdf4::nc_open(nc_file)
-  
-  # Ensure the NetCDF file is closed when the function exits
   on.exit(ncdf4::nc_close(nc_data), add = TRUE)
   
-  # Note: NetCDF variables are case-sensitive. 
-  # Check for both 'time' and 'Time' in the dimensions
   var_name <- ifelse("Time" %in% names(nc_data$dim), "Time", "time")
+  time_var <- nc_data$dim[[var_name]]$vals
   
-  # Extract the time variable data and its units
-  time_var <- ncdf4::ncvar_get(nc_data, var_name)
-  time_units <- ncdf4::ncatt_get(nc_data, var_name, "units")$value
-  
-  # Print the time units for user awareness
+  time_units_attr <- ncdf4::ncatt_get(nc_data, var_name, "units")
+  time_units <- if (time_units_attr$hasatt) time_units_attr$value else "Unknown/None"
   print(paste("Time units found:", time_units))
   
-  # Parse based on dataset type
   if (type == "other") {
-    # Parse the reference time from the units attribute
     ref_time <- sub(".*since ", "", time_units)
     ref_datetime <- lubridate::ymd(ref_time)
-    
-    # Convert the time variable to POSIXct (or Date) format
     timestamps <- ref_datetime + lubridate::days(time_var)
     
-  } else if (type == "modis" || type == "chirps") {
-    # Extract reference date from time_units and convert to Date object
+  } else if (type %in% c("modis", "chirps")) {
     ref_time <- as.Date(sub(".*since ", "", time_units))
-    
-    # Convert time_var (days since reference) to actual dates
     timestamps <- ref_time + time_var
     
-  } else if (type == "fldas_abh") {
-    # time_var is integer YYYYMM (e.g., 202301)
-    # Convert to character, append "01" (first day of month)
-    time_str <- paste0(as.character(time_var), "01")
+  } else if (type == "fldas_africa") {
     
-    # Note: Currently returning as a character string based on original logic
-    timestamps <- time_str  
+    # Check if the time variable is uninitialized/empty (all zeros)
+    if (all(time_var == 0)) {
+      
+      # Extract the filename
+      file_name <- basename(nc_file)
+      
+      # Use regex to find MonthYear (e.g., "Jan2002") in the filename
+      # Looks for 3 letters followed by 4 digits
+      date_pattern <- "([A-Za-z]{3})([0-9]{4})"
+      
+      if (grepl(date_pattern, file_name)) {
+        match_info <- regexpr(date_pattern, file_name)
+        start_month_str <- regmatches(file_name, match_info)
+        
+        # Convert "Jan2002" into a proper date (e.g., 2002-01-01)
+        start_date <- as.Date(paste0("01", start_month_str), format = "%d%b%Y")
+        
+        # Generate a sequence of months based on the size of the time dimension
+        date_seq <- seq(start_date, by = "month", length.out = length(time_var))
+        
+        # Format to YYYYMM01
+        timestamps <- format(date_seq, "%Y%m%d")
+        
+      } else {
+        stop("Time variable is filled with zeros, and no valid start date (e.g., 'Jan2002') could be found in the filename.")
+      }
+      
+    } else {
+      # Fallback just in case you process a file where the author DID populate the values
+      timestamps <- paste0(as.character(time_var), "01")
+    }
     
   } else {
-    stop("Unsupported 'type' provided. Please use 'other', 'modis', 'chirps', or 'fldas_abh'.")
+    stop("Unsupported 'type' provided. Please use 'other', 'modis', 'chirps', or 'fldas_africa'.")
   }
   
   return(timestamps) 

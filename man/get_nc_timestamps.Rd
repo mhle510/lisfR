@@ -11,18 +11,13 @@ get_nc_timestamps(nc_file, type)
 
 \item{type}{Character string. The type of dataset to determine how the time
 variable is parsed. Supported options are \code{"modis"}, \code{"chirps"}, \code{"fldas_abh"},
-or \code{"other"}.}
+\code{"fldas_africa"}, or \code{"other"}.}
 }
 \value{
 A vector of timestamps. Depending on the \code{type}, this may be a \code{Date}
-object, \code{POSIXct} object, or character string (for \code{fldas_abh}).
+object, \code{POSIXct} object, or character string (for \code{fldas_africa}).
 }
 \description{
 Extracts and formats time variables from a NetCDF file based on the specific
 dataset type (e.g., MODIS, CHIRPS, FLDAS).
-}
-\examples{
-\dontrun{
-dates <- get_nc_timestamps("path/to/modis_data.nc", type = "modis")
-}
 }

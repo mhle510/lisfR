@@ -32,7 +32,7 @@ nc_to_raster(
 \item{"nldas3_forcing"}{NLDAS3 forcing data}
 \item{"EnKF"}{Ensemble Kalman Filter outputs}
 \item{"fldas"}{FLDAS land data (Central Asia)}
-\item{"fldas_abh", "fldas_abh_leadtimes"}{FLDAS data for sub-Saharan Africa}
+\item{"fldas_africa", "fldas_africa_leadtimes"}{FLDAS data for sub-Saharan Africa}
 \item{"time_array"}{Time series array data}
 \item{"merra2"}{MERRA2 SLX Surface Flux Diagnostics}
 \item{"jra_3q"}{JRA3Q physical land 2d - fcst_phy2m}

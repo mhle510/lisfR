@@ -16,4 +16,12 @@ Imports:
     ncdf4,
     terra,
     lubridate,
-    sf
+    sf,
+    ggplot2,
+    tidyterra,
+    rnaturalearth,
+    rnaturalearthdata,
+    tidyverse
+Suggests: 
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3

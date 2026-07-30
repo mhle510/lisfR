@@ -20,7 +20,7 @@
 #'   \item{"nldas3_forcing"}{NLDAS3 forcing data}
 #'   \item{"EnKF"}{Ensemble Kalman Filter outputs}
 #'   \item{"fldas"}{FLDAS land data (Central Asia)}
-#'   \item{"fldas_abh", "fldas_abh_leadtimes"}{FLDAS data for sub-Saharan Africa}
+#'   \item{"fldas_africa", "fldas_africa_leadtimes"}{FLDAS data for sub-Saharan Africa}
 #'   \item{"time_array"}{Time series array data}
 #'   \item{"merra2"}{MERRA2 SLX Surface Flux Diagnostics}
 #'   \item{"jra_3q"}{JRA3Q physical land 2d - fcst_phy2m}
@@ -148,7 +148,7 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
     ext <- terra::ext(ext_interim)
   }
   
-  if (nc_type == "fldas_abh" || nc_type == "fldas_abh_leadtimes") {
+  if (nc_type == "fldas_africa" || nc_type == "fldas_africa_leadtimes") {
     ext <- terra::ext(-20, 60, -40, 40)
   }
   
@@ -309,16 +309,16 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
       }
     }
     
-    # -- FLDAS --
+    # -- FLDAS CENTRAL ASIA--
     if (nc_type == "fldas") {
       r <- .process_nc_matrix(var_data, var_name, nc_type, ext, missing_value)
       raster_list <- c(raster_list, r)
     }
     
-    # -- FLDAS ABH --
-    if (nc_type == "fldas_abh") {
+    # -- FLDAS AFRICA --
+    if (nc_type == "fldas_africa") {
       num_layers <- dim(var_data)[3]
-      dates <- get_nc_timestamps(nc_file, type = "fldas_abh")
+      dates <- get_nc_timestamps(nc_file, type = "fldas_africa")
       
       is_matching <- (length(dates) == num_layers)
       message("Timestamps match 4th dimension: ", is_matching)
@@ -330,11 +330,11 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
     }
     
     # -- FLDAS ABH Lead time --
-    if (nc_type == "fldas_abh_leadtimes") {
+    if (nc_type == "fldas_africa_leadtimes") {
       num_leads <- dim(var_data)[3]      # e.g., 6 lead times
       num_timestamps <- dim(var_data)[4] # e.g., 228 months
       
-      dates <- get_nc_timestamps(nc_file, type = "fldas_abh")
+      dates <- get_nc_timestamps(nc_file, type = "fldas_africa")
       
       is_matching <- (length(dates) == num_timestamps)
       message("Timestamps match 4th dimension: ", is_matching)
@@ -356,7 +356,7 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
           layer_name <- paste0(var_name, "_lead", l, "_", dates[t])
           
           # Process the layer using the consolidated dispatcher.
-          # Note: layer_name is passed as `i` since fldas_abh_leadtimes
+          # Note: layer_name is passed as `i` since fldas_africa_leadtimes
           # uses `i` directly as the full pre-built name (see .process_nc_matrix)
           r <- .process_nc_matrix(slice, var_name, nc_type, ext, missing_value, i = layer_name)
           

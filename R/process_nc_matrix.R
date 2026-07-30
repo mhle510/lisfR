@@ -14,7 +14,7 @@
 #' @param ext A \code{terra::ext()} object defining the raster's spatial extent.
 #' @param missing_value Numeric. Value to convert to \code{NA}.
 #' @param i Optional integer or character. Layer/time index, used in naming 
-#'   (e.g., "_1", "_2", or a date string for FLDAS-ABH).
+#'   (e.g., "_1", "_2", or a date string for FLDAS-AFRICA).
 #' @param j Optional integer. Ensemble index, used only for \code{nc_type == "lis_ensemble"}.
 #' @param dates_num Optional character vector. Pre-computed date strings, used only 
 #'   for \code{nc_type == "modis"} naming.
@@ -148,10 +148,10 @@
   }
   
   # ======================================================================= #
-  # BRANCH: FLDAS-ABH (sub-Saharan Africa)
+  # BRANCH: FLDAS-AFRICA (sub-Saharan Africa)
   # Identical spatial handling to LIS. Naming uses date string passed as `i`.
   # ======================================================================= #
-  if (nc_type == "fldas_abh") {
+  if (nc_type == "fldas_africa") {
     
     r <- terra::rast(t(layer_data))
     r[r == missing_value] <- NA
@@ -166,7 +166,7 @@
   # Identical spatial handling to LIS. `i` here is a pre-built layer name 
   # (e.g., "SubRZSM_lead1_200101") constructed by the caller.
   # ======================================================================= #
-  if (nc_type == "fldas_abh_leadtimes") {
+  if (nc_type == "fldas_africa_leadtimes") {
     
     r <- terra::rast(t(layer_data))
     r[r == missing_value] <- NA

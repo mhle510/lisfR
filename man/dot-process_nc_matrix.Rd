@@ -31,7 +31,7 @@ full list of supported types.}
 \item{missing_value}{Numeric. Value to convert to \code{NA}.}
 
 \item{i}{Optional integer or character. Layer/time index, used in naming
-(e.g., "_1", "_2", or a date string for FLDAS-ABH).}
+(e.g., "_1", "_2", or a date string for FLDAS-AFRICA).}
 
 \item{j}{Optional integer. Ensemble index, used only for \code{nc_type == "lis_ensemble"}.}
 
