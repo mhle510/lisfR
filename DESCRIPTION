@@ -19,8 +19,6 @@ Imports:
     sf,
     ggplot2,
     tidyterra,
-    rnaturalearth,
-    rnaturalearthdata,
     tidyverse
 Suggests: 
     testthat (>= 3.0.0)
