@@ -2,7 +2,7 @@
 % Please edit documentation in R/plot_raster_map.R
 \name{plot_raster_map}
 \alias{plot_raster_map}
-\title{Plot a raster layer over a global Earth basemap}
+\title{Plot a Raster Layer Over a World Basemap}
 \usage{
 plot_raster_map(
   raster_obj,
@@ -17,7 +17,7 @@ plot_raster_map(
 )
 }
 \arguments{
-\item{raster_obj}{A \code{SpatRaster} object.}
+\item{raster_obj}{A \code{terra::SpatRaster} object.}
 
 \item{layer}{Layer index or name to plot (default = \code{1}).}
 
@@ -26,32 +26,30 @@ plot_raster_map(
 \item{subtitle}{Plot subtitle string (optional, default = \code{NULL}).}
 
 \item{palette}{Viridis palette option: \code{"viridis"}, \code{"magma"},
-\code{"inferno"}, \code{"plasma"}, \code{"Blues"}, etc.
-(default = \code{"viridis"}).}
+\code{"inferno"}, \code{"plasma"} (default = \code{"viridis"}).}
 
 \item{na_color}{Color for NA values (default = \code{"grey80"}).}
 
 \item{legend_name}{Label for the color legend (default = \code{"Value"}).}
 
-\item{xlim}{Longitude limits as \code{c(min, max)}
-(default = \code{c(-180, 180)}).}
+\item{xlim}{Longitude limits as \code{c(min, max)} (default = \code{c(-180, 180)}).}
 
-\item{ylim}{Latitude limits as \code{c(min, max)}
-(default = \code{c(-90, 90)}).}
+\item{ylim}{Latitude limits as \code{c(min, max)} (default = \code{c(-90, 90)}).}
 }
 \value{
 A \code{ggplot} object.
 }
 \description{
-Overlays a \code{SpatRaster} layer on a world basemap using ggplot2 and
-tidyterra. Intended for quick spatial diagnostics of lisfR outputs.
+Overlays a \code{SpatRaster} layer on a world basemap using \code{ggplot2}.
+Uses the bundled world boundary shapefile (see \code{get_world_boundary()})
+instead of external packages like \code{rnaturalearth} or \code{tidyterra},
+making this function reliable on HPC systems where source compilation of
+spatial packages can be unstable.
 }
 \examples{
 \dontrun{
 ras <- nc_to_raster("file.nc", var_names = "SoilMoist_tavg", nc_type = "lis")
-p <- plot_raster_map(ras,
-                     title       = "Soil Moisture",
-                     legend_name = "m3/m3")
+p <- plot_raster_map(ras, title = "Soil Moisture", legend_name = "m3/m3")
 print(p)
 }
 

@@ -1,8 +1,7 @@
 ^setup$
 ^examples$
+^tests$
 ^lisfR\.Rproj$
 ^\.github$
 ^README\.Rmd$
 ^\.Rproj\.user$
-^inst$
-^tests$

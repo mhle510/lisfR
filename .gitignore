@@ -1,8 +1,8 @@
 setup/
 examples/
+tests/
 lisfR.Rproj
 .Rhistory
 .RData
 .Ruserdata
 *.Rproj.user
-inst/
