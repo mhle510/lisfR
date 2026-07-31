@@ -274,3 +274,33 @@
   stop("`.process_nc_matrix()`: Unsupported nc_type '", nc_type, 
        "'. Please add a new branch for this dataset type.")
 }
+
+# -----------------------------------------------------------
+# .build_fldas_leadtime_name
+#
+# Builds correct layer name for FLDAS leadtime data
+#
+# Input:
+#   var_name   : "SubRZSM"
+#   date_str   : "20020101" or "202605"  (YYYYMMDD or YYYYMM)
+#   lead_orig  : integer 1-6 (original lead from NC file)
+#
+# Output:
+#   "SubRZSM_issue.200201_target_200201_lead0"
+# -----------------------------------------------------------
+.build_fldas_leadtime_name <- function(var_name, date_str, lead_orig) {
+  
+  # strip DD if present — keep YYYYMM only
+  issue_ym   <- substr(date_str, 1, 6)
+  issue_date <- as.Date(paste0(issue_ym, "01"), "%Y%m%d")
+  
+  # new lead = original - 1  (lead1→lead0 ... lead6→lead5)
+  new_lead    <- lead_orig - 1
+  
+  # target = issue + new_lead months
+  target_date <- issue_date + months(new_lead)
+  target_ym   <- format(target_date, "%Y%m")
+  
+  sprintf("%s_issue.%s_target_%s_lead%d",
+          var_name, issue_ym, target_ym, new_lead)
+}

@@ -9,7 +9,7 @@
 #' @export
 get_world_boundary <- function() {
   
-  shp_path <- system.file("spatialdata", "world_unique_countries.shp", package = "lisfR")
+  shp_path <- system.file("spatialdata", "world_uniq_countries.shp", package = "lisfR")
   
   if (shp_path == "") {
     stop("Could not find 'world_unique_countries.shp' inside the installed lisfR package. ",

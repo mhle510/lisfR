@@ -318,52 +318,85 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
     # -- FLDAS AFRICA --
     if (nc_type == "fldas_africa") {
       num_layers <- dim(var_data)[3]
-      dates <- get_nc_timestamps(nc_file, type = "fldas_africa")
+      dates      <- get_nc_timestamps(nc_file, type = "fldas_africa")
       
       is_matching <- (length(dates) == num_layers)
-      message("Timestamps match 4th dimension: ", is_matching)
+      message("Timestamps match 3rd dimension: ", is_matching)
+      
+      if (!is_matching) {
+        stop("Mismatch: Extracted dates length (", length(dates),
+             ") does not equal 3rd dimension length (", num_layers, ").")
+      }
       
       for (i in 1:num_layers) {
-        r <- .process_nc_matrix(var_data[,,i], var_name, nc_type, ext, missing_value, i = dates[i])
+        r           <- .process_nc_matrix(var_data[,,i], var_name, nc_type,
+                                          ext, missing_value, i = dates[i])
         raster_list <- c(raster_list, r)
       }
     }
     
-    # -- FLDAS ABH Lead time --
+    # -- FLDAS AFRICA Lead time --
     if (nc_type == "fldas_africa_leadtimes") {
-      num_leads <- dim(var_data)[3]      # e.g., 6 lead times
-      num_timestamps <- dim(var_data)[4] # e.g., 228 months
       
-      dates <- get_nc_timestamps(nc_file, type = "fldas_africa")
+      n_dims <- length(dim(var_data))
       
-      is_matching <- (length(dates) == num_timestamps)
-      message("Timestamps match 4th dimension: ", is_matching)
-      
-      # Stop the function if they don't match, to prevent naming errors
-      if (!is_matching) {
-        stop("Mismatch: Extracted dates length (", length(dates), 
-             ") does not equal 4th dimension length (", num_timestamps, ").")
-      }
-      
-      # Loop through lead times, then timestamps
-      for (l in 1:num_leads) {
+      # ---- CASE 1: Archive — 4D [lon, lat, lead, time] ----
+      if (n_dims == 4) {
+        
+        num_leads      <- dim(var_data)[3]
+        num_timestamps <- dim(var_data)[4]
+        
+        dates <- get_nc_timestamps(nc_file, type = "fldas_africa")
+        
+        is_matching <- (length(dates) == num_timestamps)
+        message("Timestamps match 4th dimension: ", is_matching)
+        
+        if (!is_matching) {
+          stop("Mismatch: Extracted dates length (", length(dates),
+               ") does not equal 4th dimension length (", num_timestamps, ").")
+        }
+        
         for (t in 1:num_timestamps) {
-          
-          # Extract 2D slice for specific lead time and timestamp
-          slice <- var_data[, , l, t]
-          
-          # Create clear name with actual date (e.g., "SubRZSM_lead1_200101")
-          layer_name <- paste0(var_name, "_lead", l, "_", dates[t])
-          
-          # Process the layer using the consolidated dispatcher.
-          # Note: layer_name is passed as `i` since fldas_africa_leadtimes
-          # uses `i` directly as the full pre-built name (see .process_nc_matrix)
-          r <- .process_nc_matrix(slice, var_name, nc_type, ext, missing_value, i = layer_name)
-          
+          for (l in 1:num_leads) {
+            
+            slice      <- var_data[, , l, t]
+            layer_name <- .build_fldas_leadtime_name(var_name, dates[t], l)
+            r          <- .process_nc_matrix(slice, var_name, nc_type,
+                                             ext, missing_value, i = layer_name)
+            raster_list <- c(raster_list, r)
+          }
+        }
+        
+        # ---- CASE 2: NRT — 3D [lon, lat, lead] ----
+      } else if (n_dims == 3) {
+        
+        num_leads <- dim(var_data)[3]
+        dates     <- get_nc_timestamps(nc_file, type = "fldas_africa")
+        
+        if (length(dates) != 1) {
+          warning("NRT fldas_africa_leadtimes: expected 1 timestamp, got ",
+                  length(dates), " — using first only")
+        }
+        
+        issue_date <- dates[1]
+        message("NRT issue date: ", issue_date)
+        
+        for (l in 1:num_leads) {
+          slice      <- var_data[, , l]
+          layer_name <- .build_fldas_leadtime_name(var_name, issue_date, l)
+          r          <- .process_nc_matrix(slice, var_name, nc_type,
+                                           ext, missing_value, i = layer_name)
           raster_list <- c(raster_list, r)
         }
-      } 
-    } 
+        
+      } else {
+        stop(sprintf(
+          "fldas_africa_leadtimes: unexpected dimensions %s — expected 3 or 4",
+          paste(dim(var_data), collapse = " x ")))
+      }
+    }
+    
+    
     
     # -- TIME ARRAY / MERRA2 --
     if (nc_type %in% c("time_array", "merra2")) {
