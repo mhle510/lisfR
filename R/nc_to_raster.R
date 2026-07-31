@@ -317,21 +317,49 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
     
     # -- FLDAS AFRICA --
     if (nc_type == "fldas_africa") {
-      num_layers <- dim(var_data)[3]
-      dates      <- get_nc_timestamps(nc_file, type = "fldas_africa")
       
-      is_matching <- (length(dates) == num_layers)
-      message("Timestamps match 3rd dimension: ", is_matching)
+      n_dims <- length(dim(var_data))
       
-      if (!is_matching) {
-        stop("Mismatch: Extracted dates length (", length(dates),
-             ") does not equal 3rd dimension length (", num_layers, ").")
-      }
-      
-      for (i in 1:num_layers) {
-        r           <- .process_nc_matrix(var_data[,,i], var_name, nc_type,
-                                          ext, missing_value, i = dates[i])
+      # ---- CASE 1: Archive — 3D [lon, lat, time] ----
+      if (n_dims == 3) {
+        
+        num_layers  <- dim(var_data)[3]
+        dates       <- get_nc_timestamps(nc_file, type = "fldas_africa")
+        is_matching <- (length(dates) == num_layers)
+        message("Timestamps match 3rd dimension: ", is_matching)
+        
+        if (!is_matching) {
+          stop("Mismatch: Extracted dates length (", length(dates),
+               ") does not equal 3rd dimension length (", num_layers, ").")
+        }
+        
+        for (i in 1:num_layers) {
+          r           <- .process_nc_matrix(var_data[,,i], var_name, nc_type,
+                                            ext, missing_value, i = dates[i])
+          raster_list <- c(raster_list, r)
+        }
+        
+        # ---- CASE 2: NRT — 2D [lon, lat] ----
+      } else if (n_dims == 2) {
+        
+        dates <- get_nc_timestamps(nc_file, type = "fldas_africa")
+        
+        if (length(dates) != 1) {
+          warning("NRT fldas_africa: expected 1 timestamp, got ",
+                  length(dates), " — using first only")
+        }
+        
+        issue_date <- dates[1]
+        message("NRT issue date: ", issue_date)
+        
+        r           <- .process_nc_matrix(var_data, var_name, nc_type,
+                                          ext, missing_value, i = issue_date)
         raster_list <- c(raster_list, r)
+        
+      } else {
+        stop(sprintf(
+          "fldas_africa: unexpected dimensions %s — expected 2 or 3",
+          paste(dim(var_data), collapse = " x ")))
       }
     }
     
