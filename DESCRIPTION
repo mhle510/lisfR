@@ -18,7 +18,8 @@ Imports:
     lubridate,
     sf,
     ggplot2,
-    tidyverse
+    tidyverse,
+    data.table
 Suggests: 
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
