@@ -40,6 +40,9 @@ nc_to_raster(
 \item{"chirpsv3"}{CHIRPS V3 - global extent 60S-60N}
 \item{"esacci"}{ESACCI}
 \item{"swot_2d"}{SWOT water level data (test with version C)}
+\item{"smops"}{SMOPS 1-km binary soil moisture (\code{.dat}, 4000 x 8000 floats,
+-140 to -60 lon, 20 to 60 lat). Not a NetCDF file; \code{var_names} is optional
+and used only as the layer name.}
 }}
 
 \item{missing_value}{Numeric. Value to treat as \code{NA} (default: \code{NaN}).}

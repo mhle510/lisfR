@@ -28,6 +28,9 @@
 #'   \item{"chirpsv3"}{CHIRPS V3 - global extent 60S-60N}
 #'   \item{"esacci"}{ESACCI}
 #'   \item{"swot_2d"}{SWOT water level data (test with version C)}
+#'   \item{"smops"}{SMOPS 1-km binary soil moisture (\code{.dat}, 4000 x 8000 floats,
+#'     -140 to -60 lon, 20 to 60 lat). Not a NetCDF file; \code{var_names} is optional
+#'     and used only as the layer name.}
 #' }
 #' @param missing_value Numeric. Value to treat as \code{NA} (default: \code{NaN}).
 #' @param VALUE_SWLAT Numeric. Manual south-west corner latitude (required for "EnKF").
@@ -41,6 +44,17 @@
 nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN, 
                                    VALUE_SWLAT = NULL, VALUE_SWLON = NULL, 
                                    VALUE_DX = NULL, VALUE_DY = NULL) {
+  
+  # ========================================================================= #
+  # STEP 0: NON-NETCDF INPUTS (handled before nc_open, which would fail)
+  # ========================================================================= #
+  if (nc_type == "smops") {
+    layer_name <- if (missing(var_names)) NULL else var_names[1]
+    # SMOPS fill value is -9999; use it unless the caller supplied another code
+    smops_missing <- if (is.nan(missing_value)) -9999 else missing_value
+    return(.read_smops_binary(nc_file, layer_name = layer_name,
+                              missing_value = smops_missing))
+  }
   
   # ========================================================================= #
   # STEP 1: OPEN NETCDF FILE
@@ -234,8 +248,11 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
     }
     
     # -- LIS, EnKF --
+    # Decide 2D vs 3D from the array actually returned, not the header's ndims:
+    # ncvar_get() drops length-1 dimensions (e.g. time = 1), so a variable with a
+    # header ndims of 3 can come back as a 2D matrix.
     if (nc_type %in% c("lis", "EnKF")) {
-      if (var_dims == 3) {
+      if (length(dim(var_data)) == 3) {
         num_layers <- dim(var_data)[3]
         for (i in 1:num_layers) {
           r <- .process_nc_matrix(var_data[,,i], var_name, nc_type, ext, missing_value, i = i)
@@ -301,10 +318,17 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
     }
     
     # -- NLDAS3 FORCING --
+    # ncvar_get() drops length-1 dimensions, so a daily file with time = 1 comes
+    # back as a 2D [lon, lat] matrix; a multi-time file comes back as 3D.
     if (nc_type == "nldas3_forcing") {
-      num_layers <- dim(var_data)[3]
-      for (i in 1:num_layers) {
-        r <- .process_nc_matrix(var_data[,,i], var_name, nc_type, ext, missing_value, i = i)
+      if (length(dim(var_data)) == 3) {
+        num_layers <- dim(var_data)[3]
+        for (i in 1:num_layers) {
+          r <- .process_nc_matrix(var_data[,,i], var_name, nc_type, ext, missing_value, i = i)
+          raster_list <- c(raster_list, r)
+        }
+      } else {
+        r <- .process_nc_matrix(var_data, var_name, nc_type, ext, missing_value)
         raster_list <- c(raster_list, r)
       }
     }
