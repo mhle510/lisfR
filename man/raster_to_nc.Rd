@@ -31,14 +31,17 @@ raster_to_nc(
 
 \item{missing_value}{Numeric. Value to assign to NAs (default: \code{NaN}).}
 
-\item{x_res}{Numeric. Exact X resolution/step size. If NULL, auto-calculates.}
+\item{x_res}{Numeric. Exact X resolution/step size. If NULL, the raster's own (unrounded) step is used.
+Each of \code{x_res} / \code{y_res} can be given independently.}
 
-\item{y_res}{Numeric. Exact Y resolution/step size. If NULL, auto-calculates.}
+\item{y_res}{Numeric. Exact Y resolution/step size. If NULL, the raster's own (unrounded) step is used.
+Each of \code{x_res} / \code{y_res} can be given independently.}
 }
 \value{
 Character. The path to the created NetCDF file.
 }
 \description{
 Exports a \code{terra::SpatRaster} stack into a formatted NetCDF file. It automatically
-extracts the bounding box, calculates pixel centers, and assigns global attributes.
+extracts the bounding box, calculates pixel centers (exact, no rounding of the cell
+size), and assigns global attributes.
 }

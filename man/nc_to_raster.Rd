@@ -12,7 +12,8 @@ nc_to_raster(
   VALUE_SWLAT = NULL,
   VALUE_SWLON = NULL,
   VALUE_DX = NULL,
-  VALUE_DY = NULL
+  VALUE_DY = NULL,
+  qc = TRUE
 )
 }
 \arguments{
@@ -43,6 +44,12 @@ nc_to_raster(
 \item{"smops"}{SMOPS 1-km binary soil moisture (\code{.dat}, 4000 x 8000 floats,
 -140 to -60 lon, 20 to 60 lat). Not a NetCDF file; \code{var_names} is optional
 and used only as the layer name.}
+\item{"smap_smp"}{SMAP L3 SPL3SMP 36 km soil moisture (\code{.h5}, needs the
+\pkg{hdf5r} package). Returned in WGS84 on a grid with the file's own 406 x 964
+cells (nearest neighbour). \code{var_names} chooses layers from \code{"sm_am"},
+\code{"sm_pm"}, \code{"sm_com"} (AM/PM mean); default is all three.}
+\item{"smap_smp_e"}{SMAP L3 SPL3SMP_E 9 km soil moisture (\code{.h5}, 1624 x 3856
+cells); same options as \code{"smap_smp"}.}
 }}
 
 \item{missing_value}{Numeric. Value to treat as \code{NA} (default: \code{NaN}).}
@@ -54,6 +61,9 @@ and used only as the layer name.}
 \item{VALUE_DX}{Numeric. Manual X resolution (required for "EnKF").}
 
 \item{VALUE_DY}{Numeric. Manual Y resolution (required for "EnKF").}
+
+\item{qc}{Logical. Only for the SMAP types: apply the QC-flag (keep 0 and 8) and
+range (0.02-0.70) masks (default \code{TRUE}); \code{FALSE} masks only the fill value.}
 }
 \value{
 A \code{terra::SpatRaster} stack with all requested variables/layers.

@@ -31,19 +31,27 @@
 #'   \item{"smops"}{SMOPS 1-km binary soil moisture (\code{.dat}, 4000 x 8000 floats,
 #'     -140 to -60 lon, 20 to 60 lat). Not a NetCDF file; \code{var_names} is optional
 #'     and used only as the layer name.}
+#'   \item{"smap_smp"}{SMAP L3 SPL3SMP 36 km soil moisture (\code{.h5}, needs the
+#'     \pkg{hdf5r} package). Returned in WGS84 on a grid with the file's own 406 x 964
+#'     cells (nearest neighbour). \code{var_names} chooses layers from \code{"sm_am"},
+#'     \code{"sm_pm"}, \code{"sm_com"} (AM/PM mean); default is all three.}
+#'   \item{"smap_smp_e"}{SMAP L3 SPL3SMP_E 9 km soil moisture (\code{.h5}, 1624 x 3856
+#'     cells); same options as \code{"smap_smp"}.}
 #' }
 #' @param missing_value Numeric. Value to treat as \code{NA} (default: \code{NaN}).
 #' @param VALUE_SWLAT Numeric. Manual south-west corner latitude (required for "EnKF").
 #' @param VALUE_SWLON Numeric. Manual south-west corner longitude (required for "EnKF").
 #' @param VALUE_DX Numeric. Manual X resolution (required for "EnKF").
 #' @param VALUE_DY Numeric. Manual Y resolution (required for "EnKF").
+#' @param qc Logical. Only for the SMAP types: apply the QC-flag (keep 0 and 8) and
+#'   range (0.02-0.70) masks (default \code{TRUE}); \code{FALSE} masks only the fill value.
 #'
 #' @return A \code{terra::SpatRaster} stack with all requested variables/layers.
 #' 
 #' @export
 nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN, 
                                    VALUE_SWLAT = NULL, VALUE_SWLON = NULL, 
-                                   VALUE_DX = NULL, VALUE_DY = NULL) {
+                                   VALUE_DX = NULL, VALUE_DY = NULL, qc = TRUE) {
   
   # ========================================================================= #
   # STEP 0: NON-NETCDF INPUTS (handled before nc_open, which would fail)
@@ -54,6 +62,13 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
     smops_missing <- if (is.nan(missing_value)) -9999 else missing_value
     return(.read_smops_binary(nc_file, layer_name = layer_name,
                               missing_value = smops_missing))
+  }
+  
+  if (nc_type %in% c("smap_smp", "smap_smp_e")) {
+    # HDF5 (not NetCDF-classic): read with hdf5r, WGS84 output, QC on by default
+    return(.read_smap_h5(nc_file, product = nc_type,
+                         var_names = if (missing(var_names)) NULL else var_names,
+                         qc = qc))
   }
   
   # ========================================================================= #
@@ -344,7 +359,7 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
       
       n_dims <- length(dim(var_data))
       
-      # ---- CASE 1: Archive — 3D [lon, lat, time] ----
+      # ---- CASE 1: Archive - 3D [lon, lat, time] ----
       if (n_dims == 3) {
         
         num_layers  <- dim(var_data)[3]
@@ -363,14 +378,14 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
           raster_list <- c(raster_list, r)
         }
         
-        # ---- CASE 2: NRT — 2D [lon, lat] ----
+        # ---- CASE 2: NRT - 2D [lon, lat] ----
       } else if (n_dims == 2) {
         
         dates <- get_nc_timestamps(nc_file, type = "fldas_africa")
         
         if (length(dates) != 1) {
           warning("NRT fldas_africa: expected 1 timestamp, got ",
-                  length(dates), " — using first only")
+                  length(dates), " - using first only")
         }
         
         issue_date <- dates[1]
@@ -382,7 +397,7 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
         
       } else {
         stop(sprintf(
-          "fldas_africa: unexpected dimensions %s — expected 2 or 3",
+          "fldas_africa: unexpected dimensions %s - expected 2 or 3",
           paste(dim(var_data), collapse = " x ")))
       }
     }
@@ -392,7 +407,7 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
       
       n_dims <- length(dim(var_data))
       
-      # ---- CASE 1: Archive — 4D [lon, lat, lead, time] ----
+      # ---- CASE 1: Archive - 4D [lon, lat, lead, time] ----
       if (n_dims == 4) {
         
         num_leads      <- dim(var_data)[3]
@@ -419,7 +434,7 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
           }
         }
         
-        # ---- CASE 2: NRT — 3D [lon, lat, lead] ----
+        # ---- CASE 2: NRT - 3D [lon, lat, lead] ----
       } else if (n_dims == 3) {
         
         num_leads <- dim(var_data)[3]
@@ -427,7 +442,7 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
         
         if (length(dates) != 1) {
           warning("NRT fldas_africa_leadtimes: expected 1 timestamp, got ",
-                  length(dates), " — using first only")
+                  length(dates), " - using first only")
         }
         
         issue_date <- dates[1]
@@ -443,7 +458,7 @@ nc_to_raster <- function(nc_file, var_names, nc_type, missing_value = NaN,
         
       } else {
         stop(sprintf(
-          "fldas_africa_leadtimes: unexpected dimensions %s — expected 3 or 4",
+          "fldas_africa_leadtimes: unexpected dimensions %s - expected 3 or 4",
           paste(dim(var_data), collapse = " x ")))
       }
     }

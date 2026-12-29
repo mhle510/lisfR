@@ -2,7 +2,8 @@
 #'
 #' @description 
 #' Exports a \code{terra::SpatRaster} stack into a formatted NetCDF file. It automatically 
-#' extracts the bounding box, calculates pixel centers, and assigns global attributes.
+#' extracts the bounding box, calculates pixel centers (exact, no rounding of the cell
+#' size), and assigns global attributes.
 #'
 #' @param output_file Character. Path/filename for the output NetCDF file.
 #' @param raster_stack A \code{terra::SpatRaster} object containing the data layers.
@@ -11,8 +12,10 @@
 #' @param title_name Character. Global title attribute for the NetCDF file.
 #' @param date_strings Character. Time attribute string.
 #' @param missing_value Numeric. Value to assign to NAs (default: \code{NaN}).
-#' @param x_res Numeric. Exact X resolution/step size. If NULL, auto-calculates.
-#' @param y_res Numeric. Exact Y resolution/step size. If NULL, auto-calculates.
+#' @param x_res Numeric. Exact X resolution/step size. If NULL, the raster's own (unrounded) step is used.
+#'   Each of \code{x_res} / \code{y_res} can be given independently.
+#' @param y_res Numeric. Exact Y resolution/step size. If NULL, the raster's own (unrounded) step is used.
+#'   Each of \code{x_res} / \code{y_res} can be given independently.
 #'
 #' @return Character. The path to the created NetCDF file.
 #' 
@@ -28,16 +31,27 @@ raster_to_nc <- function(output_file, raster_stack, var_names, units_netcdf,
   nlat <- nrow(raster_stack[[1]])
   nlon <- ncol(raster_stack[[1]])
   
-  # Determine resolution:
-  res_x <- if (!is.null(x_res)) x_res else round(terra::res(raster_stack[[1]])[1], 2)
-  res_y <- if (!is.null(y_res)) y_res else round(terra::res(raster_stack[[1]])[2], 2)
+  # Resolution: use the raster's exact step (NOT rounded). Rounding the step and
+  # then building coordinates with seq(by = step) drifts by ncol * rounding error
+  # (about 13 deg for the 3856-column SMAP 9 km grid).
+  res_x <- if (!is.null(x_res)) x_res else signif(terra::res(raster_stack[[1]])[1], 12)
+  res_y <- if (!is.null(y_res)) y_res else signif(terra::res(raster_stack[[1]])[2], 12)
   
-  # Calculate pixel centers (NetCDF standard)
-  start_lon_center <- ext_orig[1] + (res_x / 2)  
-  start_lat_center <- ext_orig[4] - (res_y / 2)  
-  
-  lon <- round(seq(from = start_lon_center, by = res_x, length.out = nlon), 4)
-  lat <- round(seq(from = start_lat_center, by = -res_y, length.out = nlat), 4)
+  # Pixel centres (NetCDF standard), each axis separately. Without an override the
+  # raster's own cell centres are used; with one, centres are ext + (i - 0.5) * res,
+  # computed from the index (no accumulated error). Latitude stays north -> south.
+  lon <- if (is.null(x_res)) {
+    terra::xFromCol(raster_stack[[1]], seq_len(nlon))
+  } else {
+    ext_orig[1] + (seq_len(nlon) - 0.5) * res_x
+  }
+  lat <- if (is.null(y_res)) {
+    terra::yFromRow(raster_stack[[1]], seq_len(nlat))
+  } else {
+    ext_orig[4] - (seq_len(nlat) - 0.5) * res_y
+  }
+  lon <- round(lon, 8)
+  lat <- round(lat, 8)
   
   # ========================================================================= #
   # STEP 2: DEFINE NETCDF DIMENSIONS AND VARIABLES
@@ -72,10 +86,10 @@ raster_to_nc <- function(output_file, raster_stack, var_names, units_netcdf,
   # ========================================================================= #
   # STEP 4: ADD GLOBAL ATTRIBUTES
   # ========================================================================= #
-  min_lon <- round(ext_orig[1], 3) 
-  max_lon <- round(ext_orig[2], 3) 
-  min_lat <- round(ext_orig[3], 3) 
-  max_lat <- round(ext_orig[4], 3) 
+  min_lon <- round(ext_orig[1], 8) 
+  max_lon <- round(ext_orig[2], 8) 
+  min_lat <- round(ext_orig[3], 8) 
+  max_lat <- round(ext_orig[4], 8) 
   
   ncdf4::ncatt_put(nc_out, 0, "title", title_name)
   ncdf4::ncatt_put(nc_out, 0, "time",  as.character(date_strings))

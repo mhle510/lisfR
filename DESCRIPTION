@@ -1,6 +1,6 @@
 Package: lisfR
 Title: R Tools for Open-Source Large-Scale Hydrological Models and Satellite Data
-Version: 1.0.0
+Version: 1.0.1
 Authors@R: person("Manh-Hung", "Le", email = "manhhung.le510@gmail.com", role = c("aut", "cre"))
 Description: A collection of R utilities for reading, writing, and processing
     NetCDF outputs from land surface models such as LIS and FLDAS, along with
@@ -17,10 +17,12 @@ Imports:
     terra,
     lubridate,
     sf,
+    dplyr,
     ggplot2,
     tidyverse,
     data.table,
     zoo
 Suggests: 
-    testthat (>= 3.0.0)
+    testthat (>= 3.0.0),
+    hdf5r
 Config/testthat/edition: 3
