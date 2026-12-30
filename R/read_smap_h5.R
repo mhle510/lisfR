@@ -32,12 +32,12 @@
 #'   the one that exists). Default: all three.
 #' @param qc Logical. Apply the QC-flag and range masks (default \code{TRUE}).
 #' @param flags_keep Integer vector. QC flags to keep (default \code{c(0, 8)}).
-#' @param sm_range Numeric length 2. Valid range (default \code{c(0.02, 0.70)}).
+#' @param sm_range Numeric length 2. Valid range (default \code{c(0.001, 0.65)}).
 #'
 #' @return A \code{terra::SpatRaster} with one layer per requested variable.
 #' @keywords internal
 .read_smap_h5 <- function(h5_file, product, var_names = NULL, qc = TRUE,
-                          flags_keep = c(0L, 8L), sm_range = c(0.02, 0.70)) {
+                          flags_keep = c(0L, 8L), sm_range = c(0.001, 0.65)) {
   
   if (!requireNamespace("hdf5r", quietly = TRUE)) {
     stop("Reading SMAP HDF5 files needs the 'hdf5r' package: install.packages(\"hdf5r\")")

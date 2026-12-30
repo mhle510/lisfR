@@ -44,7 +44,7 @@
 #' @param VALUE_DX Numeric. Manual X resolution (required for "EnKF").
 #' @param VALUE_DY Numeric. Manual Y resolution (required for "EnKF").
 #' @param qc Logical. Only for the SMAP types: apply the QC-flag (keep 0 and 8) and
-#'   range (0.02-0.70) masks (default \code{TRUE}); \code{FALSE} masks only the fill value.
+#'   range (0.001-0.65) masks (default \code{TRUE}); \code{FALSE} masks only the fill value.
 #'
 #' @return A \code{terra::SpatRaster} stack with all requested variables/layers.
 #' 

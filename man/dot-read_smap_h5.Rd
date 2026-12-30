@@ -10,7 +10,7 @@
   var_names = NULL,
   qc = TRUE,
   flags_keep = c(0L, 8L),
-  sm_range = c(0.02, 0.7)
+  sm_range = c(0.001, 0.65)
 )
 }
 \arguments{
@@ -26,7 +26,7 @@ the one that exists). Default: all three.}
 
 \item{flags_keep}{Integer vector. QC flags to keep (default \code{c(0, 8)}).}
 
-\item{sm_range}{Numeric length 2. Valid range (default \code{c(0.02, 0.70)}).}
+\item{sm_range}{Numeric length 2. Valid range (default \code{c(0.001, 0.65)}).}
 }
 \value{
 A \code{terra::SpatRaster} with one layer per requested variable.
